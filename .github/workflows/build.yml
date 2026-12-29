@@ -1,0 +1,28 @@
+name: build
+on: [push, workflow_dispatch]
+
+jobs:
+  jar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack archive if the repository holds only the zip
+        run: if [ -f AuroraClient.zip ]; then unzip -o AuroraClient.zip -x '.github/*'; fi
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 8
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 7.6.4
+      - name: Build
+        shell: bash
+        run: gradle build --no-daemon --stacktrace 2>&1 | tee build.log
+      - name: Show errors
+        if: failure()
+        run: grep -n -A3 -E "error:|What went wrong|Could not" build.log | head -n 80 || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: auroraclient-jar
+          path: build/libs/*.jar
+          
